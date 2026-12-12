@@ -1,36 +1,48 @@
 # Private RAG Document Assistant
 
-A 100% local, privacy-preserving Retrieval-Augmented Generation (RAG) Document Q&A Assistant built with Python, LangChain, Ollama, ChromaDB, PyPDF, and Streamlit. All document parsing, embedding generation, vector storage, and LLM inference run locally on your Windows laptop with **no paid APIs, no API keys, and no cloud dependencies**.
+A local, privacy-preserving Retrieval-Augmented Generation (RAG) assistant for asking questions about your own PDF documents. Built with Python, LangChain, Ollama, ChromaDB, PyPDF, and Streamlit.
 
----
+Document parsing, embeddings, vector storage, and LLM inference run locally through Ollama. The application does not require paid AI APIs, API keys, or a cloud LLM service.
 
-## 1. Project Overview
+## Application Preview
 
-**Private RAG Document Assistant** lets you upload PDF documents (or sync a local `docs/` folder) and ask natural-language questions about their contents. Every answer is grounded strictly in retrieved document excerpts and includes exact source filenames and page numbers, plus expandable excerpts so you can verify every claim. If the documents do not contain the answer, the assistant explicitly responds:
+![Private RAG Document Assistant running locally in Streamlit](images/rag-dashboard.webp)
 
-> `I don't know based on the provided documents.`
+<p align="center"><em>Streamlit interface showing local Ollama status, model selection, retrieval settings, PDF upload, and the document Q&A chat.</em></p>
 
----
+## Project Overview
 
-## 2. What RAG Means and Why It Is Useful
+Upload one or more PDF files, or place PDFs in the local \`docs/\` folder and sync them from the sidebar. The application extracts and chunks document text, creates local embeddings, stores them in ChromaDB, and retrieves relevant passages when you ask a question.
 
-**Retrieval-Augmented Generation (RAG)** is an AI architecture that pairs a semantic search retriever with a generative language model:
+Answers are grounded in retrieved excerpts and include source filenames and page numbers. Expand the retrieved-excerpt panel to inspect the passages behind an answer. When the indexed documents do not contain enough evidence, the assistant responds:
 
-1. **Retrieval:** When you ask a question, the system searches your indexed documents for the most relevant text passages.
-2. **Augmentation:** Those retrieved passages are inserted into the model's prompt as grounded context.
-3. **Generation:** The language model answers your question using only the retrieved passages.
+> \`I don't know based on the provided documents.\`
 
-**Why RAG is useful:**
-- **Privacy & Sovereignty:** Your PDFs never leave your laptop.
-- **Up-to-Date & Domain-Specific Knowledge:** Ask questions about private handbooks, reports, or contracts without fine-tuning a model.
-- **Reduced Hallucination & Verifiable Citations:** Every response points back to exact PDF filenames and page numbers.
-- **Zero Ongoing API Cost:** Runs on local open-weights models via Ollama.
+## Features
 
----
+- **Fully local RAG workflow:** Uses Ollama for chat inference and embeddings, with ChromaDB for persistent local vector storage.
+- **PDF upload and folder sync:** Upload multiple PDFs through Streamlit or ingest files from \`docs/\`.
+- **Configurable retrieval:** Choose the chat model, number of retrieved chunks (\`top_k\`), chunk size, and chunk overlap in the sidebar.
+- **Source-aware answers:** Shows source PDF filenames and page numbers, with expandable retrieved excerpts.
+- **Document library:** Lists indexed documents, page and chunk counts, ingestion status, and supports removing a document from the vector index.
+- **Duplicate detection:** Uses SHA-256 hashes to skip identical PDF content.
+- **PDF edge-case handling:** Detects missing, empty, corrupted, password-protected, and scanned/image-only PDFs with no extractable text.
+- **Grounded response policy:** Instructs the model to answer only from retrieved context, ignore instructions embedded in document content, and refuse unsupported questions.
+- **Evaluation tools:** Includes 22 sample questions (14 answerable and 8 unanswerable) and exports evaluation results to CSV.
 
-## 3. System Architecture & Data Flow
+## What RAG Means
 
-```text
+**Retrieval-Augmented Generation (RAG)** combines semantic retrieval with a generative language model:
+
+1. **Retrieval:** Search indexed documents for passages relevant to the user's question.
+2. **Augmentation:** Add those retrieved passages to the model prompt as supporting context.
+3. **Generation:** Ask the language model to produce an answer grounded in that context.
+
+This approach makes it possible to ask questions about private handbooks, reports, and other documents without fine-tuning a model or sending files to a hosted LLM API.
+
+## System Architecture & Data Flow
+
+\`\`\`text
 +-------------------+       +------------------------+       +---------------------------+
 |  PDF Files        | ----> |  PyPDF Loader          | ----> | RecursiveCharacter        |
 |  (UI or docs/)    |       |  (SHA-256 + edge-case  |       | TextSplitter (1000 / 200) |
@@ -54,200 +66,228 @@ A 100% local, privacy-preserving Retrieval-Augmented Generation (RAG) Document Q
                                                              | Answer + Source Citations |
                                                              | & Expandable Excerpts     |
                                                              +---------------------------+
-```
+\`\`\`
 
-### Core RAG Concepts Explained
+### Core RAG Concepts
 
-- **Chunking (`RecursiveCharacterTextSplitter`):** Splits long PDF pages into smaller overlapping segments (default `1000` characters with `200` characters overlap) so embeddings stay focused and sentences split at boundaries remain searchable.
-- **Embeddings (`nomic-embed-text`):** Converts each text chunk and user question into dense numerical vectors that capture semantic meaning, enabling similarity matching beyond exact keyword overlap.
-- **Vector Database (`ChromaDB`):** Stores text chunks, embeddings, and metadata (`source`, `page`, `document_id`, `chunk_id`) persistently on disk in `chroma_db/` so indexed documents survive restarts.
-- **Retrieval (`DocumentRetriever`):** Embeds the user query and retrieves the `top_k` (default `4`) closest chunks from ChromaDB.
-- **Generation (`ChatOllama` with `qwen2.5:3b`):** Generates concise answers strictly from `<context>` excerpts while treating retrieved text as untrusted data (defending against prompt injection inside PDFs).
+- **Chunking:** \`RecursiveCharacterTextSplitter\` splits extracted page text into smaller overlapping segments. Defaults are 1,000 characters per chunk and 200 characters of overlap.
+- **Embeddings:** Ollama's \`nomic-embed-text\` converts each chunk and user question into vectors for semantic similarity search.
+- **Vector database:** ChromaDB persists chunks, embeddings, and metadata such as source filename, page, document ID, and chunk ID in \`chroma_db/\`.
+- **Retrieval:** \`DocumentRetriever\` selects the closest matching chunks. The default \`top_k\` is 4.
+- **Generation:** Ollama's \`qwen2.5:3b\` is the default chat model. The system prompt instructs it to use only retrieved context and treat document text as untrusted input.
 
----
-
-## 4. Technology Stack
+## Technology Stack
 
 | Component | Technology |
 | :--- | :--- |
 | Language | Python 3.11+ (tested on Python 3.12.13) |
-| Orchestration | LangChain (`langchain`, `langchain-core`, `langchain-ollama`, `langchain-chroma`, `langchain-text-splitters`) |
-| Local LLM Inference | Ollama (`qwen2.5:3b` default) |
-| Local Embeddings | Ollama (`nomic-embed-text`) |
-| Vector Database | ChromaDB (persistent local storage in `chroma_db/`) |
-| PDF Extraction | PyPDF |
-| Frontend UI | Streamlit |
+| Orchestration | LangChain |
+| Local LLM inference | Ollama — \`qwen2.5:3b\` by default |
+| Local embeddings | Ollama — \`nomic-embed-text\` |
+| Vector database | ChromaDB |
+| PDF extraction | PyPDF |
+| Frontend | Streamlit |
 | Testing | pytest |
 
----
+## Project Structure
 
-## 5. Project Structure
-
-```text
-private-rag-document-assistant/
-  app.py                    # Streamlit chat UI & document library
-  ingest.py                 # CLI script to ingest PDFs from docs/
-  rag_pipeline.py           # End-to-end RAGPipeline orchestrator
-  config.py                 # Centralized configuration and prompts
+\`\`\`text
+RAG/
+  app.py                    # Streamlit chat UI and document library
+  ingest.py                 # CLI ingestion for PDFs in docs/
+  rag_pipeline.py           # End-to-end RAG pipeline
+  config.py                 # Centralized settings and prompts
   requirements.txt          # Python dependencies
-  README.md                 # Documentation
+  README.md
   .gitignore
-  docs/                     # Local PDF folder (includes 2 sample PDFs)
-  chroma_db/                # Persistent ChromaDB vector store & manifest
+  docs/                     # Local PDF folder and sample PDFs
+  images/
+    rag-dashboard.webp      # Application screenshot
+  chroma_db/                # Local ChromaDB and document manifest (generated)
   src/
-    __init__.py
-    document_loader.py      # PyPDF extraction + corrupted/scanned/encrypted handling
-    text_splitter.py        # RecursiveCharacterTextSplitter + metadata preservation
-    embeddings.py           # OllamaEmbeddings + Ollama health & model checks
-    vector_store.py         # ChromaDB persistent storage wrapper
-    retriever.py            # Top-k retrieval & citation deduplication
-    answer_generator.py     # ChatOllama grounded answer generation
-    document_manager.py     # SHA-256 deduplication, manifest, deletion
-    evaluator.py            # Retrieval, refusal, and transparent lexical evaluation
-  tests/
-    test_document_loader.py
-    test_text_splitter.py
-    test_rag_pipeline.py
+    document_loader.py      # PDF extraction and edge-case handling
+    text_splitter.py        # Chunking and metadata preservation
+    embeddings.py           # Ollama clients and health checks
+    vector_store.py         # ChromaDB persistence wrapper
+    retriever.py             # Top-k retrieval and citations
+    answer_generator.py    # Grounded answer generation
+    document_manager.py    # SHA-256 deduplication, manifest, and removal
+    evaluator.py             # Evaluation metrics and CSV export
+  tests/                     # Unit and integration tests
   evaluation/
-    test_questions.json     # 22 sample test cases (14 answerable, 8 unanswerable)
-  exports/                  # Evaluation CSV export directory
-```
+    test_questions.json     # 22 sample evaluation cases
+  exports/                   # Generated evaluation CSV files
+\`\`\`
 
----
+## Windows Installation & Setup
 
-## 6. Windows Installation & Setup
+### 1. Install Python
 
-### Step 1: Install Python 3.11+
-Download and install Python 3.11 or 3.12 from [python.org](https://www.python.org/downloads/windows/) (check **"Add Python to PATH"** during setup).
+Install Python 3.11 or later from [python.org](https://www.python.org/downloads/windows/). During setup, enable **Add Python to PATH**.
 
-### Step 2: Install Ollama for Windows
-1. Download the Windows installer from [ollama.com/download](https://ollama.com/download) and install it.
-2. Verify Ollama is running (the desktop tray app starts automatically, or run `ollama serve` in a terminal).
-3. Pull the required local models:
+### 2. Install Ollama
 
-```powershell
+1. Download and install Ollama for Windows from [ollama.com/download](https://ollama.com/download).
+2. Start the Ollama desktop application, or run \`ollama serve\` in a terminal.
+3. Pull the chat and embedding models:
+
+\`\`\`powershell
 ollama pull qwen2.5:3b
 ollama pull nomic-embed-text
-```
+\`\`\`
 
-Verify both models appear:
+Check that both models are installed:
 
-```powershell
+\`\`\`powershell
 ollama list
-```
+\`\`\`
 
-### Step 3: Create Virtual Environment & Install Dependencies
+### 3. Create a virtual environment and install dependencies
 
-From the `private-rag-document-assistant/` root directory:
+Run these commands from the repository root:
 
-```powershell
-python -m venv venv
-venv\Scripts\activate
+\`\`\`powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
+\`\`\`
 
----
+If PowerShell blocks activation scripts, use Command Prompt instead:
 
-## 7. Usage Instructions
+\`\`\`cmd
+.venv\Scripts\activate.bat
+\`\`\`
 
-### Option A: Ingest Local PDFs via CLI
+## Usage
 
-Place PDF files in the `docs/` folder (two sample PDFs are already included: `sample_rag_architecture.pdf` and `sample_acme_handbook.pdf`), then run:
+### Option A: Ingest PDFs from the local folder
 
-```powershell
+1. Place text-based PDF files in \`docs/\`.
+2. Check Ollama and the required models:
+
+\`\`\`powershell
+python ingest.py --check-only
+\`\`\`
+
+3. Ingest the PDFs:
+
+\`\`\`powershell
 python ingest.py
-```
+\`\`\`
 
-Useful flags:
-- `python ingest.py --check-only` — Verify Ollama connection, installed models, and PDFs found without embedding.
-- `python ingest.py --chunk-size 800 --chunk-overlap 150` — Override chunking parameters.
-- `python ingest.py --force` — Re-embed and update files even if their SHA-256 hash already exists.
+Useful options:
 
-### Option B: Launch the Streamlit Web App
+- \`python ingest.py --chunk-size 800 --chunk-overlap 150\` — override chunking settings.
+- \`python ingest.py --force\` — re-ingest files even when their SHA-256 hash is already stored.
 
-```powershell
+### Option B: Launch the Streamlit application
+
+\`\`\`powershell
 streamlit run app.py
-```
+\`\`\`
 
-Open the local URL printed by Streamlit (typically `http://localhost:8501`) in your browser:
-1. Check the **System & Settings** sidebar to confirm Ollama and required models are ready.
-2. Upload one or more PDFs via **Upload Documents** (or click **Sync Local docs/ Folder**).
-3. Ask questions in the chat input box at the bottom.
-4. Inspect **Sources** and expand **View Retrieved Excerpts** under any response.
-5. Remove documents anytime from the **Document Library** sidebar.
+Open the local URL shown in the terminal (typically [http://localhost:8501](http://localhost:8501)).
 
----
+1. Check **System & Settings** in the sidebar. Ollama and the selected chat and embedding models must be ready.
+2. Upload one or more PDFs under **Upload Documents**, then click **Ingest Uploaded PDFs**. Alternatively, put PDFs in \`docs/\` and click **Sync Local docs/ Folder**.
+3. Ask a question in the chat box.
+4. Review the **Sources** line and expand **View Retrieved Excerpts** to inspect the evidence.
+5. Use **Document Library** to review indexed files or remove a document from the vector index.
 
-## 8. Running Automated Tests
+## Configuration
 
-Run the unit and integration test suite using:
+Default settings are defined in \`config.py\` and can be adjusted in the sidebar.
 
-```powershell
+| Parameter | Default | Description |
+| :--- | :--- | :--- |
+| Chat model | \`qwen2.5:3b\` | Local Ollama model used to generate answers |
+| Embedding model | \`nomic-embed-text\` | Local model used to embed chunks and questions |
+| Chunk size | \`1000\` | Maximum characters per chunk |
+| Chunk overlap | \`200\` | Characters shared between neighboring chunks |
+| \`top_k\` | \`4\` | Number of retrieved chunks per question |
+| Temperature | \`0.1\` | Generation temperature |
+| Ollama URL | \`http://127.0.0.1:11434\` | Local Ollama API endpoint |
+
+## Running Automated Tests
+
+Run the unit and integration test suite:
+
+\`\`\`powershell
 pytest tests/ -v
-```
+\`\`\`
 
-The test suite verifies PDF edge-case handling (missing, empty, 0-page, scanned/OCR-needed, password-protected, corrupted), chunk metadata preservation, ChromaDB persistence, SHA-256 deduplication, document removal, prompt-injection system guards, Ollama error handling, and evaluation CSV export.
+The tests cover PDF loading edge cases, chunk metadata, vector-store persistence, SHA-256 deduplication, document removal, prompt-injection guards, Ollama health handling, and evaluation exports. The tests use injected deterministic embeddings and a fake chat model for offline pipeline checks; they do not require a running Ollama instance for those mocked paths.
 
----
+## Evaluation
 
-## 9. Running the Evaluation Module
+After Ollama is running and the sample PDFs have been ingested, run:
 
-Once Ollama is running and `docs/` has been ingested (`python ingest.py`), run:
-
-```powershell
+\`\`\`powershell
 python -m src.evaluator
-```
+\`\`\`
 
 Optional arguments:
-- `--eval-file evaluation/test_questions.json`
-- `--output exports/my_eval.csv`
-- `--top-k 4`
 
-**Metrics Reported:**
-- **Retrieval Hit Rate:** Fraction of answerable questions where at least one retrieved chunk matches the expected source filename and page number.
-- **Refusal Accuracy & Unanswerable Refusal Rate:** Whether the assistant refuses unanswerable questions and answers answerable ones.
-- **Keyword Recall & Token F1 (`lexical_pass`):** Deterministic lexical overlap metrics comparing generated answers against expected keywords and reference answers. *Note: These are transparent lexical heuristics, not semantic ground-truth or LLM-judge grades.*
+- \`--eval-file evaluation/test_questions.json\`
+- \`--output exports/my_eval.csv\`
+- \`--top-k 4\`
 
-Results are automatically exported to `exports/evaluation_results_<timestamp>.csv`.
+The current evaluation file contains 22 cases: 14 answerable and 8 unanswerable.
 
----
+**Metrics reported:**
 
-## 10. Example Questions & Expected Behavior
+- **Retrieval hit rate:** For answerable questions, the fraction where a retrieved chunk matches an expected source filename and page.
+- **Refusal accuracy:** Whether answerable questions receive answers and unanswerable questions receive a refusal.
+- **Unanswerable refusal rate:** The fraction of unanswerable cases correctly refused.
+- **Keyword recall and token F1:** Lexical overlap between generated answers and expected terms or reference answers.
+- **Lexical pass rate:** The fraction of cases meeting the evaluator's deterministic pass rules.
 
-Using the included sample PDFs (`sample_rag_architecture.pdf` and `sample_acme_handbook.pdf`):
+> **Evaluation note:** Keyword recall, token F1, and lexical pass are transparent lexical heuristics. They are not semantic ground-truth measurements or LLM-judge evaluations.
 
-| Question | Expected Behavior |
+Results are exported to \`exports/evaluation_results_<timestamp>.csv\`.
+
+## Example Questions
+
+The included sample PDFs (\`sample_rag_architecture.pdf\` and \`sample_acme_handbook.pdf\`) can be used to try questions such as:
+
+| Question | Expected behavior |
 | :--- | :--- |
-| *"What is the default chat model used by the Private RAG Document Assistant?"* | Answers `qwen2.5:3b` via Ollama, citing `sample_rag_architecture.pdf (p. 1)`. |
-| *"What are the default chunk size and chunk overlap settings?"* | Answers `1000` characters and `200` characters, citing `sample_rag_architecture.pdf (p. 2)`. |
-| *"What is the one-time home-office ergonomics stipend?"* | Answers `INR 35,000` within the first `90` days, citing `sample_acme_handbook.pdf (p. 3)`. |
-| *"Does Aurora Research Labs offer pet insurance?"* | Refuses cleanly: `I don't know based on the provided documents.` |
+| What is the default chat model? | Answer \`qwen2.5:3b\`, with a citation to the architecture sample. |
+| What are the default chunk size and overlap? | Answer 1,000 characters and 200 characters, with a source citation. |
+| What is the one-time home-office ergonomics stipend? | Answer INR 35,000 within the first 90 days, citing the handbook sample. |
+| Does Aurora Research Labs offer pet insurance? | Refuse: \`I don't know based on the provided documents.\` |
 
----
-
-## 11. Common Errors & Troubleshooting
+## Troubleshooting
 
 | Issue | Cause | Fix |
 | :--- | :--- | :--- |
-| `Cannot connect to Ollama at http://127.0.0.1:11434` | Ollama is not installed or service is stopped. | Install Ollama and run `ollama serve` (or start the Ollama desktop app). |
-| `Missing required Ollama model(s): qwen2.5:3b` | Model has not been pulled locally. | Run `ollama pull qwen2.5:3b` and `ollama pull nomic-embed-text`. |
-| `Scanned or image-only PDFs require OCR` | PDF contains scanned images with no text layer. | Run an offline OCR tool (e.g., Tesseract / OCRmyPDF) on the PDF before uploading. |
-| `File is password-protected` | PDF is encrypted with a user password. | Decrypt/unlock the PDF before uploading. |
-| Slow first query | Ollama is loading `qwen2.5:3b` into RAM/VRAM. | Subsequent queries in the same session will be significantly faster. |
+| Cannot connect to Ollama at \`http://127.0.0.1:11434\` | Ollama is not installed or its service is stopped. | Install Ollama and start the desktop app or run \`ollama serve\`. |
+| Missing \`qwen2.5:3b\` or \`nomic-embed-text\` | Required model is not installed locally. | Run \`ollama pull qwen2.5:3b\` and \`ollama pull nomic-embed-text\`. |
+| Scanned or image-only PDFs require OCR | The PDF has no extractable text layer. | Preprocess it with an offline OCR tool such as Tesseract or OCRmyPDF. Built-in OCR is not currently included. |
+| PDF is password-protected | The file is encrypted. | Unlock/decrypt the PDF before uploading. |
+| First query is slow | Ollama may need to load the model into RAM/VRAM. | Allow the first model load to finish; later queries may be faster. |
+
+## Limitations & Future Improvements
+
+**Current limitations:**
+
+- **No built-in OCR:** Image-only/scanned PDFs require external OCR preprocessing.
+- **Single-turn retrieval:** Follow-up questions are embedded as standalone questions; conversational query rewriting is not implemented.
+- **Lexical evaluation:** Automated answer scoring uses keyword/token overlap rather than semantic grading.
+- **PDF-only ingestion:** Current document loading supports PDF files.
+
+**Possible future improvements:**
+
+- Offline OCR fallback for scanned PDFs.
+- Hybrid BM25 and dense retrieval with cross-encoder reranking.
+- DOCX, Markdown, and TXT document support.
+- Conversational query condensation for follow-up questions.
 
 ---
 
-## 12. Limitations & Future Improvements
+<div align="center">
 
-**Current Limitations:**
-- **No Built-in OCR:** Image-only/scanned PDFs cannot be extracted by PyPDF directly and require external OCR preprocessing.
-- **Single-Turn Retrieval:** Each question embeds the standalone user message rather than rewriting multi-turn coreferences (e.g., "tell me more about that").
-- **Lexical Evaluation Heuristic:** Automated evaluation checks keyword/token overlap and refusal accuracy rather than human or semantic grading.
-- **PDF-Only Ingestion:** Currently supports `.pdf` files only.
+**Private by design. Local by default. Grounded in your documents.**
 
-**Future Improvements:**
-- Optional offline Tesseract OCR fallback for scanned PDFs.
-- Hybrid search combining BM25 keyword matching with dense vector similarity + cross-encoder reranking.
-- Support for `.docx`, `.md`, and `.txt` files.
-- Conversational query-condensation for multi-turn follow-up questions.
-
+</div>
