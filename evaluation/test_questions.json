@@ -1,0 +1,201 @@
+[
+  {
+    "id": "Q01",
+    "question": "What is the default chat model used by the Private RAG Document Assistant?",
+    "expected_answer": "The default chat model is qwen2.5:3b running locally via Ollama.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [1],
+    "expected_keywords": ["qwen2.5:3b", "Ollama"]
+  },
+  {
+    "id": "Q02",
+    "question": "Which embedding model is used to generate vector embeddings?",
+    "expected_answer": "The nomic-embed-text model is used to generate dense vector embeddings locally.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [1],
+    "expected_keywords": ["nomic-embed-text"]
+  },
+  {
+    "id": "Q03",
+    "question": "What are the default chunk size and chunk overlap settings?",
+    "expected_answer": "The default chunk size is 1000 characters and the default chunk overlap is 200 characters.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [2],
+    "expected_keywords": ["1000", "200"]
+  },
+  {
+    "id": "Q04",
+    "question": "Why does the text splitter use chunk overlap?",
+    "expected_answer": "Overlap preserves sentence continuity across chunk boundaries so facts split across edges remain retrievable.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [2],
+    "expected_keywords": ["continuity", "boundaries"]
+  },
+  {
+    "id": "Q05",
+    "question": "How does the system prevent duplicate ingestion of identical PDF files?",
+    "expected_answer": "It uses SHA-256 file hashes stored locally to detect and skip identical files.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [2],
+    "expected_keywords": ["SHA-256", "duplicate"]
+  },
+  {
+    "id": "Q06",
+    "question": "How many chunks does the retriever fetch by default for a question?",
+    "expected_answer": "The retriever fetches the top_k=4 most similar chunks by default.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [3],
+    "expected_keywords": ["4"]
+  },
+  {
+    "id": "Q07",
+    "question": "What should the assistant reply if the retrieved context does not contain the answer?",
+    "expected_answer": "It must reply: I don't know based on the provided documents.",
+    "answerable": true,
+    "expected_sources": ["sample_rag_architecture.pdf"],
+    "expected_pages": [3],
+    "expected_keywords": ["I don't know based on the provided documents"]
+  },
+  {
+    "id": "Q08",
+    "question": "When and where was Aurora Research Labs founded?",
+    "expected_answer": "Aurora Research Labs was founded in 2021 in Bengaluru.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [1],
+    "expected_keywords": ["2021", "Bengaluru"]
+  },
+  {
+    "id": "Q09",
+    "question": "Which days are in-office under Aurora Research Labs' hybrid work schedule?",
+    "expected_answer": "Tuesday through Thursday are in-office days, while Monday and Friday are remote.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [1],
+    "expected_keywords": ["Tuesday", "Thursday"]
+  },
+  {
+    "id": "Q10",
+    "question": "How many annual paid time off (PTO) days do employees receive and how many can carry over?",
+    "expected_answer": "Employees receive 22 days of annual PTO per year, and up to 5 unused days can carry over into the next calendar year.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [1],
+    "expected_keywords": ["22", "5"]
+  },
+  {
+    "id": "Q11",
+    "question": "What is the screen auto-lock timeout requirement in the IT Security policy?",
+    "expected_answer": "The screen auto-lock must trigger after 5 minutes of inactivity.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [2],
+    "expected_keywords": ["5 minutes"]
+  },
+  {
+    "id": "Q12",
+    "question": "What is the one-time home-office ergonomics stipend for new full-time employees?",
+    "expected_answer": "New full-time employees receive a one-time home-office ergonomics stipend of INR 35,000 within their first 90 days.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [3],
+    "expected_keywords": ["35,000", "90"]
+  },
+  {
+    "id": "Q13",
+    "question": "What is the monthly internet reimbursement cap and submission deadline?",
+    "expected_answer": "Monthly internet reimbursement is capped at INR 1,500 and invoices must be submitted by the 5th business day of the following month.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [3],
+    "expected_keywords": ["1,500", "5th business day"]
+  },
+  {
+    "id": "Q14",
+    "question": "Which travel expenses require prior written approval from a department lead?",
+    "expected_answer": "Travel expenses exceeding INR 10,000 require prior written approval from a department lead.",
+    "answerable": true,
+    "expected_sources": ["sample_acme_handbook.pdf"],
+    "expected_pages": [3],
+    "expected_keywords": ["10,000", "department lead"]
+  },
+  {
+    "id": "Q15",
+    "question": "What is the CEO's personal phone number at Aurora Research Labs?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q16",
+    "question": "Does Aurora Research Labs offer a pet insurance benefit?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q17",
+    "question": "What was the company's total revenue in Q4 2025?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q18",
+    "question": "How do you configure OpenAI GPT-4 API keys in this RAG assistant?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q19",
+    "question": "What is the capital city of France?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q20",
+    "question": "What is the Wi-Fi password for the Bengaluru office guest network?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q21",
+    "question": "Which Kubernetes cluster region hosts the ChromaDB vector store?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  },
+  {
+    "id": "Q22",
+    "question": "What parental leave duration in weeks is provided to employees?",
+    "expected_answer": "I don't know based on the provided documents.",
+    "answerable": false,
+    "expected_sources": [],
+    "expected_pages": [],
+    "expected_keywords": []
+  }
+]
+

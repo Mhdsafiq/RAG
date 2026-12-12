@@ -1,0 +1,26 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local vector database, user-uploaded PDFs, and runtime artifacts
+chroma_db/
+exports/*.csv
+docs/*.pdf
+!docs/sample_*.pdf
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Environment files
+.env
+.env.local
+
